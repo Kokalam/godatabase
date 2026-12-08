@@ -1,10 +1,13 @@
 package kv
 
 import (
-	"bytes"
 	"encoding/binary"
+	"errors"
+	"hash/crc32"
 	"io"
 )
+
+var ErrBadSum = errors.New("bad checksum")
 
 type Entry struct {
 	key     []byte
@@ -23,33 +26,37 @@ func (ent *Entry) Encode() []byte {
 	}
 	copy(value[9:], ent.key)
 	copy(value[9+len(ent.key):], ent.val)
-	return value
+
+	checksum := make([]byte, 4)
+	binary.LittleEndian.PutUint32(checksum, crc32.ChecksumIEEE(value))
+	return append(checksum, value...)
 }
 
 func (ent *Entry) Decode(r io.Reader) error {
-	keyLen := make([]byte, 4)
-	valLen := make([]byte, 4)
-	deleted := make([]byte, 1)
-	if _, err := r.Read(keyLen); err != nil {
+	checksum := make([]byte, 4)
+	if _, err := io.ReadFull(r, checksum); err != nil {
 		return err
 	}
-	if _, err := r.Read(valLen); err != nil {
+	crc := binary.LittleEndian.Uint32(checksum)
+	header := make([]byte, 9)
+	if _, err := io.ReadFull(r, header); err != nil {
 		return err
 	}
-	if _, err := r.Read(deleted); err != nil {
-		return err
-	}
-	ent.deleted = bytes.Equal(deleted, []byte{0x01})
+	keyLen := binary.LittleEndian.Uint32(header[0:4])
+	valLen := binary.LittleEndian.Uint32(header[4:8])
+	ent.deleted = header[8] == 0x01
 
-	ent.key = make([]byte, binary.LittleEndian.Uint32(keyLen))
-	if _, err := r.Read(ent.key); err != nil {
+	content := make([]byte, keyLen+valLen)
+	if _, err := r.Read(content); err != nil {
 		return err
 	}
+	data := append(header, content...)
+	if crc32.ChecksumIEEE(data) != crc {
+		return ErrBadSum
+	}
+	ent.key = content[:keyLen]
 	if !ent.deleted {
-		ent.val = make([]byte, binary.LittleEndian.Uint32(valLen))
-		if _, err := r.Read(ent.val); err != nil {
-			return err
-		}
+		ent.val = content[keyLen:]
 	}
 	return nil
 }
