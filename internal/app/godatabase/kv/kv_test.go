@@ -10,10 +10,10 @@ import (
 
 func TestKVBasic(t *testing.T) {
 	kv := KV{}
-	kv.log.FileName = ".test_db"
-	defer os.Remove(kv.log.FileName)
+	kv.Path = ".test_db"
+	defer os.Remove(kv.Path)
 
-	os.Remove(kv.log.FileName)
+	os.Remove(kv.Path)
 	err := kv.Open()
 	assert.Nil(t, err)
 	defer kv.Close()
@@ -52,10 +52,10 @@ func TestKVBasic(t *testing.T) {
 
 func TestKVUpdateMode(t *testing.T) {
 	kv := KV{}
-	kv.log.FileName = ".test_db"
-	defer os.Remove(kv.log.FileName)
+	kv.Path = ".test_db"
+	defer os.Remove(kv.Path)
 
-	os.Remove(kv.log.FileName)
+	os.Remove(kv.Path)
 	err := kv.Open()
 	assert.Nil(t, err)
 	defer kv.Close()
@@ -84,11 +84,11 @@ func TestKVUpdateMode(t *testing.T) {
 
 func TestKVRecovery(t *testing.T) {
 	kv := KV{}
-	kv.log.FileName = ".test_db"
-	defer os.Remove(kv.log.FileName)
+	kv.Path = ".test_db"
+	defer os.Remove(kv.Path)
 
 	prepare := func() {
-		os.Remove(kv.log.FileName)
+		os.Remove(kv.Path)
 
 		err := kv.Open()
 		assert.Nil(t, err)
@@ -102,7 +102,7 @@ func TestKVRecovery(t *testing.T) {
 
 	prepare()
 	// simulate truncated log
-	fp, _ := os.OpenFile(kv.log.FileName, os.O_RDWR, 0o644)
+	fp, _ := os.OpenFile(kv.Path, os.O_RDWR, 0o644)
 	st, _ := fp.Stat()
 	fp.Truncate(st.Size() - 1)
 	fp.Close()
@@ -118,7 +118,7 @@ func TestKVRecovery(t *testing.T) {
 
 	prepare()
 	// simulate bad checksum
-	fp, _ = os.OpenFile(kv.log.FileName, os.O_RDWR, 0o644)
+	fp, _ = os.OpenFile(kv.Path, os.O_RDWR, 0o644)
 	st, _ = fp.Stat()
 	fp.WriteAt([]byte{0}, st.Size()-1)
 	fp.Close()

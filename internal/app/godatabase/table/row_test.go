@@ -1,4 +1,4 @@
-package kv
+package table
 
 import (
 	"testing"

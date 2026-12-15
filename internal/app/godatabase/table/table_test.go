@@ -1,4 +1,4 @@
-package kv
+package table
 
 import (
 	"os"
@@ -9,10 +9,10 @@ import (
 
 func TestTableByPKey(t *testing.T) {
 	db := DB{}
-	db.KV.log.FileName = ".test_db"
-	defer os.Remove(db.KV.log.FileName)
+	db.KV.Path = ".test_db"
+	defer os.Remove(".test_db")
 
-	os.Remove(db.KV.log.FileName)
+	os.Remove(".test_db")
 	err := db.Open()
 	assert.Nil(t, err)
 	defer db.Close()

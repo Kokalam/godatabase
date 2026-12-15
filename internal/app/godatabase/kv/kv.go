@@ -3,11 +3,13 @@ package kv
 import "bytes"
 
 type KV struct {
-	log Log
-	mem map[string][]byte
+	Path string
+	log  Log
+	mem  map[string][]byte
 }
 
 func (kv *KV) Open() error {
+	kv.log.FileName = kv.Path
 	kv.mem = map[string][]byte{} // empty
 	if err := kv.log.Open(); err != nil {
 		return err

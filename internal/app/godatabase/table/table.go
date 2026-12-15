@@ -1,7 +1,11 @@
-package kv
+package table
+
+import (
+	"github.com/Kokalam/godatabase/internal/app/godatabase/kv"
+)
 
 type DB struct {
-	KV KV
+	KV kv.KV
 }
 
 func (db *DB) Open() error  { return db.KV.Open() }
@@ -19,15 +23,15 @@ func (db *DB) Select(schema *Schema, row Row) (ok bool, err error) {
 }
 
 func (db *DB) Insert(schema *Schema, row Row) (updated bool, err error) {
-	return db.KV.SetEx(row.EncodeKey(schema), row.EncodeVal(schema), ModeInsert)
+	return db.KV.SetEx(row.EncodeKey(schema), row.EncodeVal(schema), kv.ModeInsert)
 }
 
 func (db *DB) Upsert(schema *Schema, row Row) (updated bool, err error) {
-	return db.KV.SetEx(row.EncodeKey(schema), row.EncodeVal(schema), ModeUpsert)
+	return db.KV.SetEx(row.EncodeKey(schema), row.EncodeVal(schema), kv.ModeUpsert)
 }
 
 func (db *DB) Update(schema *Schema, row Row) (updated bool, err error) {
-	return db.KV.SetEx(row.EncodeKey(schema), row.EncodeVal(schema), ModeUpdate)
+	return db.KV.SetEx(row.EncodeKey(schema), row.EncodeVal(schema), kv.ModeUpdate)
 }
 
 func (db *DB) Delete(schema *Schema, row Row) (deleted bool, err error) {
